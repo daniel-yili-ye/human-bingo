@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { Loader2Icon, SparklesIcon } from "lucide-react";
-import { useId, useState, useSyncExternalStore, useTransition } from "react";
+import { useId, useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { createBoard, generatePrompts, updateBoard } from "@/actions/boards";
@@ -136,7 +136,19 @@ type BoardEditorProps = {
 };
 
 /** Create form when `board` is omitted, edit form otherwise. */
-export function BoardEditor({ board, aiUsage: initialAiUsage = null }: BoardEditorProps) {
+export function BoardEditor(props: BoardEditorProps) {
+  // Next hides a page on navigation instead of unmounting it, which would bring
+  // the form back later with whatever was last typed into it: edits that were
+  // discarded, or squares from before a save made somewhere else. Counting each
+  // time the page is hidden, and keying on the saved version, starts the form
+  // again from the board as it is stored.
+  const [visit, setVisit] = useState(0);
+  useLayoutEffect(() => () => setVisit((current) => current + 1), []);
+
+  return <BoardEditorForm key={`${props.board?.updatedAt}:${visit}`} {...props} />;
+}
+
+function BoardEditorForm({ board, aiUsage: initialAiUsage = null }: BoardEditorProps) {
   const id = useId();
   const [title, setTitle] = useState(board?.title ?? "");
   const [rows, setRows] = useState(board?.rows ?? 5);
